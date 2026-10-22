@@ -1,75 +1,88 @@
 #include <bits/stdc++.h>
-#define forr(i,a,b) for(int i=a;i<b;i++)
-#define forn(i,n) forr(i,0,n)
-#define dfor(i,n) for(int i=n-1;i>=0;i--)
-#define sz(x) ((int)(x).size())
-#define all(x) (x).begin(), (x).end()
-#define dbg(x) cout<<#x<<" = "<<x<<endl;
-#define vdbg(x) {cout<<#x<<" = "<<;for(auto e : x) cout<<e<<" ";cout<<endl;}
+#define forr(i, a, n) for(int i = a; i < n; i++)
+#define forn(i, n) for(int i = 0; i < n; i++)
+#define dfor(i, n) for(int i = n - 1; i >= 0; i--)
+#define forall(it, v) for(auto it = v.begin(); it != v.end(); it++)
+#define pb push_back
+#define sz(a) ((int)a.size())
+#define all(x) (x).begin(),(x).end()
+#define rall(x) (x).rbegin(),(x).rend()
+#define dbg(x) cout << #x << " = " << (x) << endl
+#define vdbg(x) {cout << '['; for(auto i : x) cout << i << ", "; cout << "]\n";}
+#define fr first
+#define sc second
 
 using namespace std;
 
 typedef long long ll;
-typedef pair<int,int>ii;
-typedef array<int, 3> iii;
+typedef pair<ll, ll> ii;
 
+vector<unordered_map<int, int>> cols;
 const ll INF = 1e18;
-struct Dijkstra {
-    vector<vector<ii>> G;
+
+struct Dijkstra {        // WARNING: ii usually needs to be pair<ll, int>
+    vector<vector<ii>> G;  // ady. list with pairs (weight, dst)
+    vector<vector<vector<int>>> c;
+    vector<unordered_map<int, ll>> worst;
     vector<ll> dist;
+    // vector<int> vp; // for path reconstruction (parent of each node)
     int N;
-    Dijkstra(int n) : G(n), N(n) {}
-    void addEdge(int a, int b, ll w) { G[a].push_back({w, b});}
-    void run(int src) {
+    Dijkstra(int n) : G(n), N(n), worst(n), c(n) {}
+    void addEdge(int a, int b, ll w) { G[a].pb({w, b}); }
+    void run(int src) {  // O(|E| log |V|)
         dist = vector<ll>(N, INF);
+        // vp = vector<int>(N, -1);
         priority_queue<ii, vector<ii>, greater<ii>> Q;
         Q.push({0, src}), dist[src] = 0;
-        while(sz(Q)){
-            int node = Q.top().second;
-            ll d = Q.top().first;
+        while (sz(Q)) {
+            auto [d, node] = Q.top();
             Q.pop();
-            if(d > dist[node]) continue;
-            for(auto &[w, b] : G[node]) if(d+w < dist[b]) {
-                dist[b] = d + w;
-                Q.push({dist[b], b});
-            }
+            if (d > dist[node]) continue;
+            forn(t, sz(G[node])) {
+                auto &[w, b] = G[node][t];
+                for(auto i : c[node][t]) {
+                    cols[b][i]--;
+                    worst[b][i] = max(worst[b][i], d + w);
+
+                    if(!cols[b][i] and worst[b][i] < dist[b]) {
+                        dist[b] = worst[b][i];
+                        Q.push({dist[b], b});
+                    }  
+                }   
+            }  
         }
     }
 };
 
 int main(){
-    cin.tie(0)->sync_with_stdio(0);
+    ios::sync_with_stdio(0);
+    cin.tie(0);
     #ifdef fran
-    freopen("input.in","r",stdin);
-    freopen("output.out","w",stdout);
+        freopen("input.in", "r", stdin);
+        freopen("output.out", "w", stdout);
     #endif
 
-    int n, m, k; cin >> n >> m >> k;
-    vector<vector<int>> cols(m);
-    vector<vector<iii>> g(n);
-    int a, b, c;
-    forn(i, m) {
-        cin >> a >> b >> c; a--; b--;
-        g[a].push_back({c, b, i});
-        int l; cin >> l;
-        cols[i].resize(l);
-        forn(j, l) cin >> cols[i][j];
-    }
-
+    int n, m, k;
+    cin >> n >> m >> k;
     Dijkstra dj(n);
-    forn(i, n) {
-        map<int, int> color;
-        for(iii u : g[i]) {
-            for(int c : cols[u[2]]) color[c] = max(color[c], u[0]);
+    cols.resize(n);
+    int a, b, c, l;
+    forn(i, m) {
+        cin >> a >> b >> c;  a--; b--;
+        dj.addEdge(b, a, c);
+        cin >> l;
+        vector<int> col(l);
+        forn(j, l) {
+            cin >> col[j];
+            cols[a][col[j]]++;
         }
-        for(iii u : g[i]) {
-            for(int c : cols[u[2]]) if(color[c] == u[0]) dj.addEdge(u[1], i, u[0]);
-        }
+        dj.c[b].push_back(col);
     }
-
+    
     dj.run(n-1);
-    if(dj.dist[0] != INF) cout << dj.dist[0] << '\n';
-    else cout << "impossible\n";
+    if(dj.dist[0] == INF) cout << "impossible\n";
+    else cout << dj.dist[0] << '\n';
+
 
     return 0;
 }

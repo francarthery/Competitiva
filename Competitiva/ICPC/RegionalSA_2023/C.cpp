@@ -1,113 +1,69 @@
 #include <bits/stdc++.h>
-#pragma GCC optimize("O3,unroll-loops")
-#pragma GCC target("avx2,bmi,bmi2,lzcnt,popcnt")
 #define forr(i, a, n) for(int i = a; i < n; i++)
 #define forn(i, n) for(int i = 0; i < n; i++)
+#define dfor(i, n) for(int i = n - 1; i >= 0; i--)
 #define forall(it, v) for(auto it = v.begin(); it != v.end(); it++)
 #define pb push_back
 #define sz(a) ((int)a.size())
-#define prq priority_queue
 #define all(x) (x).begin(),(x).end()
-#define rall(x) (x).rbegin(), (x).rend()
+#define rall(x) (x).rbegin(),(x).rend()
 #define dbg(x) cout << #x << " = " << (x) << endl
+#define vdbg(x) {cout << '['; for(auto i : x) cout << i << ", "; cout << "]\n";}
 #define fr first
 #define sc second
 
 using namespace std;
 
-template<class x> void vdbg(vector<x> &v){
-    cout << '['; for(auto c : v) cout << c << ','; cout << "]\n";
-}
-
 typedef long long ll;
 typedef pair<int, int> ii;
 
-const int a = 31, b = 1e9 + 7;
-vector<ll> p, h;
-
-void Hash(vector<int> &s){
-    p.resize(s.size());
-    h.resize(s.size());
-
-    p[0] = 1;
-    h[0] = s[0];
-    for(int i = 1; i < s.size(); i++) {
-        h[i] = (h[i - 1] * a + s[i]) % b;
-        p[i] = (p[i - 1] * a) % b;
-    }
-}
-
-ll gethash(int l, int r){
-    if(l == 0) return h[r];
-    else return ((h[r] - h[l - 1] * p[r - l + 1]) % b + b) % b;
-}
-
-int main() {
+int main(){
     ios::sync_with_stdio(0);
     cin.tie(0);
     #ifdef fran
-        freopen("input.in", "r", stdin);
-        //freopen("output.out", "w", stdout);
+    freopen("input.in", "r", stdin);
+    freopen("output.out", "w", stdout);
     #endif
-
-    int n, k; 
-    cin >> n >> k;
+    
+    int n, k; cin >> n >> k;
+    const int MOD[2] = {999727999, 1070777777};
+    const int PI[2] = {325255434, 10018302};
     vector<int> v(n);
     forn(i, n) cin >> v[i];
 
+    vector<ll> frec(k+1);
+    vector<array<ll,2>> pots(k+1);
+    vector<ll> hash(2);
+    unordered_map<ll, int> hashes;
+    hashes[0] = -1; //si es el vector completo
 
-    if(k <= sqrtl(n)) {    
-        vector<int> ps(k);
-        int cont = 0;
-        unordered_map<ll, int> m; 
-        int ans = 0;
+    pots[0][0] = 325255434;
+    pots[0][1] = 10018302;
 
-        Hash(ps);
-        ll aux = gethash(0, k - 1);
-        m[aux] = -1;
-
-        forn(i, n) {
-            if(!ps[v[i] - 1]) cont++;
-            ps[v[i] - 1]++;
-            if(cont == k) {
-                forn(j, k) {
-                    if(ps[j] == 1) cont--;
-                    ps[j]--;
-                }
-            }
-            Hash(ps);
-            ll aux = gethash(0, k - 1);
-            if(!m.count(aux)) m[aux] = i;
-            else ans = max(ans, i - m[aux]);
-        }
-        cout << ans;        
-    } else {
-        int ans = 0;
-        for(int i = k; i <= n; i += k) {
-            vector<int> freq(k + 1);
-            int cant = 0; // cont = cantidad de cara dist. cant = cant > i / k.
-
-            forn(j, i) {
-                if(freq[v[j]] == i / k) cant++;
-                freq[v[j]]++;
-            }
-            
-            if(cant) {
-                forr(j, i, n) {
-                    if(!cant) break;
-                    freq[v[j - i]]--;
-                    if(freq[v[j - i]] == i / k) cant--;
-                    
-                    if(freq[v[j]] == i / k) cant++;
-                    freq[v[j]]++;
-                }
-            }
-
-            if(!cant) ans = max(ans, i);
-        }
-       
-        cout << ans;  
+    forn(i, 2) forr(j, 1, k+1) {
+        pots[i][j] = pots[i][j-1] * PI[i] % MOD[i];
     }
+
+    auto change = [&](ll old, ll nue, int pos) {
+        forn(i, 2) {
+            hash[i] = (hash[i] - (old * pots[i][pos] % MOD[i]) + MOD[i]) % MOD[i];
+            hash[i] = (hash[i] + (nue * pots[i][pos] % MOD[i]) + MOD[i]) % MOD[i];
+        }
+        return ((hash[0] << 32) | hash[1]);
+    };
+
+    int best = 0;
+    forn(i, n) {
+        ll nhash = 0;
+        if(v[i] > 1) nhash = change(frec[v[i]]-frec[v[i]-1], frec[v[i]]-frec[v[i]-1]+1, v[i]-1);
+        if(v[i] < k) nhash = change(frec[v[i]+1]-frec[v[i]], frec[v[i]+1]-frec[v[i]]-1, v[i]);
+        frec[v[i]]++;
+
+        if(hashes.count(nhash)) best = max(best, i - hashes[nhash]);
+        else hashes[nhash] = i;
+    }
+
+    cout << best << '\n';
 
     return 0;
 }
