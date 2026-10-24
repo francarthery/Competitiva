@@ -25,31 +25,41 @@ int main(){
         freopen("output.out", "w", stdout);
     #endif
 
-    int n, sum = 0;
-    cin >> n;
-    vector<int> v(n), pre(n * 2 + 1), pre2(n * 2 + 1);
-    forn(i, n) {
-        cin >> v[i];
-        sum += v[i];
-    }
-    sum /= n;
-    forr(i, 1, 1 + n * 2){
-        pre[i] = pre[i - 1] + v[(i - 1) % n] - sum;
-        pre[i] = max(pre[i], 0);
-        pre2[i] = pre2[i - 1] + pre[i];
-    }
+    int n; cin >> n;
+    vector<int> v(n);
+    ll sum = 0;
+    forn(i, n) cin >> v[i], sum += v[i];
+    v.insert(v.end(), all(v));
 
-    forn(i, n * 2) cout << v[i % n] - sum << ' ';
-    cout << '\n';
-    forr(i, 1, 1 + n * 2) cout << pre[i] << ' ';
-    cout << '\n';
-    forr(i, 1, 1 + n * 2) cout << pre2[i] << ' ';
+    auto calc = [&](vector<int> &v){
+        vector<int> gasto(2*n);
+        deque<ii> debo;
+        dfor(i, 2*n) {
+            int sobra = max(0ll, v[i] - sum/n);
+            if(!sobra) debo.push_back({sum/n-v[i], i});
+            while(sobra and sz(debo)) {
+                ii tope = debo.front();
+                debo.pop_front();
+                int saco = min(sobra, tope.first);
+                gasto[i] += saco * (tope.second-i);
+                sobra -= saco;
+                tope.first -= saco;
+                if(tope.first!=0) debo.push_front({tope}); 
+            }
+        }
+        // vdbg(v); vdbg(gasto);
 
-    int mi = INT_MAX, sum = 0;
-    forn(i, n) sum += pre2[i];
-    forn(i, n){
-        
-    }
+        ll wind = 0;
+        forn(i, n) wind += gasto[i];
+        ll ans = wind;
+        return ans;
+    };
+
+    ll resp = calc(v);
+    reverse(all(v));
+    resp = min(resp, calc(v));
+    cout << resp << '\n';
+
     
     return 0;
 }

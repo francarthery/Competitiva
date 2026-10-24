@@ -25,7 +25,38 @@ int main(){
         freopen("output.out", "w", stdout);
     #endif
 
+    int n; cin >> n;
+    vector<int> v(n);
+    forn(i, n) cin >> v[i];
 
+    vector<int> diff(n+1);
+    vector<ii> st{{1e9+1, -1}};
+    forn(i, n) {
+        while(sz(st) and st.back().first < v[i]) st.pop_back();
+        int pos = st.back().second;
+        
+        if(pos != -1) diff[i - (i - pos - 1) / 2]++;
+        else diff[0]++;
+        diff[i]--;
+        st.push_back({v[i], i});
+    }
+    
+    st = vector<ii>{{1e9+1, -1}};
+    dfor(i, n) {
+        while(sz(st) and st.back().first < v[i]) st.pop_back();
+        int pos = st.back().second;
+        
+        if(pos != -1) diff[i + (pos - i - 1) / 2 + 1]--;
+        diff[i+1]++;
+        st.push_back({v[i], i});
+    }
+
+    int val = 0;
+    forn(i, n) {
+        val += diff[i];
+        cout << val << ' ';
+    }
+    cout << '\n';
     
     return 0;
 }
