@@ -1,91 +1,63 @@
 #include <bits/stdc++.h>
-#define forr(i,a,b) for(int i=(a); i<(b); i++)
-#define forn(i,n) forr(i,0,n)
-#define dfor(i,n) for(int i=n-1;i>=0;i--)
-#define sz(x) ((int)(x).size())
+#define forr(i, a, n) for(int i = a; i < n; i++)
+#define forn(i, n) for(int i = 0; i < n; i++)
+#define dfor(i, n) for(int i = n - 1; i >= 0; i--)
+#define forall(it, v) for(auto it = v.begin(); it != v.end(); it++)
+#define pb push_back
+#define sz(a) ((int)a.size())
 #define all(x) (x).begin(),(x).end()
-#define dbg(x) cout<<#x<<" = "<<x<<endl;
-#define vdbg(x) {cout<<#x<<" = ";for(auto e : x) cout<<e<<" ";cout<<endl;}
+#define rall(x) (x).rbegin(),(x).rend()
+#define dbg(x) cout << #x << " = " << (x) << endl
+#define vdbg(x) {cout << '['; for(auto i : x) cout << i << ", "; cout << "]\n";}
+#define fr first
+#define sc second
 
 using namespace std;
-typedef long long ll;
-typedef pair<int,int> ii;
 
-struct P{
-    ll x,y;
-    void lee(){
-        cin>>x>>y;
-    }
-};
+typedef long long ll;
+typedef pair<int, int> ii;
 
 int main(){
-    cin.tie(0) -> sync_with_stdio(0);
-    #ifdef fran 
-    freopen("in1","r",stdin);
-    freopen("out","w",stdout);
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    #ifdef fran
+        freopen("in", "r", stdin);
+        freopen("output.out", "w", stdout);
     #endif
 
-    const int N = 1e5+5;
-    ll X,Y;
-    cin>>X>>Y;
-    ll m;
-    cin>>m;
-
-    ll xmn = 1000000000, xmx = 0;
-    vector<P> v(m);
-    forn(i,m){
-        v[i].lee();
-        xmn = min(xmn, v[i].x);
-        xmx = max(xmx, v[i].x);
+    int x, y, n; cin >> x >> y >> n;
+    vector<ii> pts(n), ext(x, {1e9, -1});
+    forn(i, n) {
+        int a, b; cin >> a >> b;
+        ext[a].first = min(ext[a].first, b);
+        ext[a].second = max(ext[a].second, b);
     }
 
-    vector<vector<ll>> hor(N), ver(N);
-    ll cs = 0, ci = 0;
-    vector<ll> fveri(N);
-    ll rta = X-1;
-    forn(i,m){
-        hor[v[i].y].push_back(v[i].x);
-        if(ver[v[i].x].empty()) cs++;
-        ver[v[i].x].push_back(v[i].y);
-    }
-    forn(i,N){
-        if(ver[i].empty())continue;
-        sort(all(ver[i]));
-        reverse(all(ver[i]));
-        rta += ver[i].front()*2;
-        int f = 0;
-        while(ver[i].size() && ver[i].back()==0){
-            ver[i].pop_back();
-            f=1;
-        }
-        if(ver[i].empty() && f)
-            cs--;
+    vector<ii> ev;
+    ll l = 0, r = 0, best = 1e18, cont = 0;
+    forn(i, x) {
+        if(ext[i].first != 1e9) {
+            ev.push_back({ext[i].first, 1});
+            ev.push_back({ext[i].second, 2});
+            cont += ext[i].second+1;
+            r++;
+        }    
     }
 
-    ll mn = rta;
-    forr(y,1,N){
-        // cout<<y-1<<" ";vdbg(hor[y-1]);cout<<endl;
-        for(auto x : hor[y-1]){
-            if(fveri[x] == 0)
-                ci++;
-            fveri[x]++;
-        }
-        rta -= cs*2ll;
-        rta += ci*2ll;
-        // if(y <= 5) cout<<y <<" "<<rta<<" "<<cs<<" "<<ci<<endl;
-        mn = min(rta, mn);
-        // cout<<y<<" ";vdbg(hor[y]);cout<<endl;
-        for(auto x : hor[y]){
-            // vdbg(ver[x]);
-            assert(ver[x].back() == y);
-            ver[x].pop_back();
-            if(ver[x].empty()){
-                cs--;
-            }
+    sort(rall(ev));
+
+    forn(i, y+1) {
+        cont -= r;
+        cont += l;
+        best = min(best, cont);
+        while(sz(ev) and ev.back().first == i) {
+            if(ev.back().first == 1) l++;
+            else r--;
+            ev.pop_back();
         }
     }
 
-    cout<<mn<<"\n";
+    cout << best * 2ll + x - 1 << '\n';
 
     return 0;
 }

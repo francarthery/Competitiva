@@ -8,7 +8,7 @@
 #define all(x) (x).begin(),(x).end()
 #define rall(x) (x).rbegin(),(x).rend()
 #define dbg(x) cout << #x << " = " << (x) << endl
-#define vdbg(x) cout << '['; for(auto &i : x) cout << i << ", "; cout << "]\n";
+#define vdbg(x) {cout << '['; for(auto i : x) cout << i << ", "; cout << "]\n";}
 #define fr first
 #define sc second
 
@@ -16,6 +16,72 @@ using namespace std;
 
 typedef long long ll;
 typedef pair<int, int> ii;
+
+struct Edge {
+  int u, v;
+  ll cap, flow;
+  Edge() {}
+  Edge(int uu, int vv, ll c) : u(uu), v(vv), cap(c), flow(0) {}
+};
+struct Dinic {
+  int N;
+  vector<Edge> E;
+  vector<vector<int>> g;
+  vector<int> d, pt;
+  Dinic(int n) : N(n), g(n), d(n), pt(n) {}  // clear and init
+  void addEdge(int u, int v, ll cap) {
+    if (u != v) {
+      g[u].pb(sz(E));
+      E.pb({u, v, cap}); //Las aristas originales van a posiciones pares.
+      g[v].pb(sz(E));
+      E.pb({v, u, 0});
+    }
+  }
+  bool BFS(int S, int T) {
+    queue<int> q({S});
+    fill(d.begin(), d.end(), N + 1);
+    d[S] = 0;
+    while (!q.empty()) {
+      int u = q.front();
+      q.pop();
+      if (u == T) break;
+      for (int k : g[u]) {
+        Edge& e = E[k];
+        if (e.flow < e.cap && d[e.v] > d[e.u] + 1) {
+          d[e.v] = d[e.u] + 1;
+          q.push(e.v);
+        }
+      }
+    }
+    return d[T] != N + 1;
+  }
+  ll DFS(int u, int T, ll flow = -1) {
+    if (u == T || flow == 0) return flow;
+    for (int& i = pt[u]; i < sz(g[u]); ++i) {
+      Edge& e = E[g[u][i]];
+      Edge& oe = E[g[u][i] ^ 1];
+      if (d[e.v] == d[e.u] + 1) {
+        ll amt = e.cap - e.flow;
+        if (flow != -1 && amt > flow) amt = flow;
+        if (ll pushed = DFS(e.v, T, amt)) {
+          e.flow += pushed;
+          oe.flow -= pushed;
+          return pushed;
+        }
+      }
+    }
+    return 0;
+  }
+  ll maxFlow(int S, int T) {  // O(V^2*E), unit nets: O(sqrt(V)*E)
+    ll total = 0;
+    while (BFS(S, T)) {
+      fill(pt.begin(), pt.end(), 0);
+      while (ll flow = DFS(S, T)) total += flow;
+    }
+    return total;
+  }
+};
+
 
 int main(){
     ios::sync_with_stdio(0);
@@ -25,7 +91,35 @@ int main(){
         freopen("output.out", "w", stdout);
     #endif
 
+    const int INF = 1e9;
+    int n; cin >> n;
+    vector<int> tipo(n);
+    vector<vector<int>> rest(n);
+    forn(i, n) {
+        string c; cin >> c;
+        int tam = 1;
+        if(c == "*") tipo[i] = 1;
+        else tam = stoi(c);
 
-    
+        rest[i].resize(tam);
+        forn(j, tam) cin >> rest[i][j], rest[i][j]--;            
+    }
+
+    Dinic dn(n+1);
+    forn(i, n) {
+        int cap = 1;
+        if(tipo[i] == 1) cap = 1e4+5;
+        forn(j, sz(rest[i])) {
+            if(rest[i][j] == 0) dn.addEdge(i, n, cap);
+            else dn.addEdge(i, rest[i][j], cap);
+        }
+    }
+
+    //forn(i, n) vdbg(rest[i]);
+    // vdbg(p);
+    ll flow = dn.maxFlow(0, n)+1;
+    if(flow < 1e4+5) cout << flow << '\n';
+    else cout << "*\n";
+
     return 0;
 }
